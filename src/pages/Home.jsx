@@ -30,6 +30,7 @@ export default function Home() {
           width: 120,
           height: 120,
           objectFit: "contain",
+          backgroundColor: "#000",
           cursor: "pointer",
           zIndex: 20
         }}
