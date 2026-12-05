@@ -12,6 +12,32 @@ describe("Sports workout logging", () => {
     globalThis.fetch = vi.fn().mockResolvedValue(response({ sports: [] }));
   });
 
+  it("shows the generation button before selection and renders the generated workout", async () => {
+    globalThis.fetch
+      .mockResolvedValueOnce(response({ sports: ["Tennis"] }))
+      .mockResolvedValueOnce(response({ skills: ["Serving"] }))
+      .mockResolvedValueOnce(response({ levels: ["Beginner"] }))
+      .mockResolvedValueOnce(response({ drill: "Practice ten controlled serves." }));
+
+    render(<MemoryRouter><MenuContext.Provider value={{ openMenu: vi.fn() }}><Sports /></MenuContext.Provider></MemoryRouter>);
+    const generate = screen.getByRole("button", { name: "Generate Sports Workout" });
+    expect(generate).toBeDisabled();
+    await screen.findByRole("option", { name: "Tennis" });
+    fireEvent.change(screen.getByLabelText("Sport"), { target: { value: "Tennis" } });
+    await screen.findByRole("option", { name: "Serving" });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Serving" } });
+    await screen.findByRole("option", { name: "Beginner" });
+    fireEvent.change(screen.getByLabelText("Skill Level"), { target: { value: "Beginner" } });
+    expect(generate).toBeEnabled();
+    fireEvent.click(generate);
+
+    expect(await screen.findByText("Practice ten controlled serves.")).toBeInTheDocument();
+    expect(globalThis.fetch).toHaveBeenLastCalledWith(
+      expect.stringContaining("/sports/Tennis/Serving/Beginner/drills"),
+      expect.objectContaining({ method: "GET" })
+    );
+  });
+
   it("saves manual sports sessions using the backend workout contract", async () => {
     globalThis.fetch
       .mockResolvedValueOnce(response({ sports: [] }))
