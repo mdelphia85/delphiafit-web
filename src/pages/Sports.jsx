@@ -15,6 +15,8 @@ export default function Sports() {
   const [categories, setCategories] = useState([]);
   const [levels, setLevels] = useState([]);
   const [drill, setDrill] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState("");
 
   const [sport, setSport] = useState("");
   const [category, setCategory] = useState("");
@@ -102,15 +104,26 @@ export default function Sports() {
   // -----------------------------
   // GENERATE DRILL
   // -----------------------------
+  const canGenerate = Boolean(token && sport && category && level);
+
   async function handleGenerate() {
-    if (!sport || !category || !level || !token) return;
+    if (!canGenerate || generating) return;
+
+    setGenerating(true);
+    setGenerationError("");
+    setDrill(null);
 
     try {
       const data = await apiRequest(`/sports/${encodeURIComponent(sport)}/${encodeURIComponent(category)}/${encodeURIComponent(level)}/drills`);
-      setDrill(data.drill || null);
+      if (data.drill) {
+        setDrill(data.drill);
+      } else {
+        setGenerationError("No drill was returned. Try generating again.");
+      }
     } catch (err) {
-      console.error("Error loading drill:", err);
-      setDrill(null);
+      setGenerationError(err.message || "Unable to generate a sports workout. Try again.");
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -290,8 +303,10 @@ export default function Sports() {
         <>
           {/* SPORT SELECTOR */}
           <div style={{ marginBottom: "20px" }}>
-            <label style={{ color: ACCENT }}>Sport</label>
+            <label htmlFor="sports-sport" style={{ color: ACCENT }}>Sport</label>
             <select
+              id="sports-sport"
+              disabled={generating}
               value={sport}
               onChange={(e) => setSport(e.target.value)}
               style={{
@@ -316,8 +331,10 @@ export default function Sports() {
           {/* CATEGORY SELECTOR */}
           {sport && (
             <div style={{ marginBottom: "20px" }}>
-              <label style={{ color: ACCENT }}>Category</label>
+              <label htmlFor="sports-category" style={{ color: ACCENT }}>Category</label>
               <select
+                id="sports-category"
+                disabled={generating}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 style={{
@@ -343,8 +360,10 @@ export default function Sports() {
           {/* LEVEL SELECTOR */}
           {category && (
             <div style={{ marginBottom: "20px" }}>
-              <label style={{ color: ACCENT }}>Skill Level</label>
+              <label htmlFor="sports-level" style={{ color: ACCENT }}>Skill Level</label>
               <select
+                id="sports-level"
+                disabled={generating}
                 value={level}
                 onChange={(e) => setLevel(e.target.value)}
                 style={{
@@ -367,25 +386,26 @@ export default function Sports() {
             </div>
           )}
 
-          {/* GENERATE DRILL */}
-          {level && (
-            <div
-              onClick={handleGenerate}
-              style={{
-                width: "100%",
-                padding: "12px",
-                backgroundColor: ACCENT,
-                color: BACKGROUND,
-                borderRadius: "6px",
-                fontWeight: "bold",
-                marginTop: "10px",
-                textAlign: "center",
-                cursor: "pointer",
-              }}
-            >
-              Generate Drill
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={!canGenerate || generating}
+            style={{
+              width: "100%",
+              padding: "12px",
+              backgroundColor: ACCENT,
+              color: BACKGROUND,
+              borderRadius: "6px",
+              fontWeight: "bold",
+              marginTop: "10px",
+              cursor: canGenerate && !generating ? "pointer" : "not-allowed",
+              opacity: canGenerate && !generating ? 1 : 0.65,
+            }}
+          >
+            {generating ? "Generating…" : "Generate Sports Workout"}
+          </button>
+          {!canGenerate && <p>Select a sport, category, and skill level to generate a workout.</p>}
+          {generationError && <p role="alert" style={{ color: "#ff8b8b" }}>{generationError}</p>}
 
           {/* DRILL RESULT */}
           {drill && (
